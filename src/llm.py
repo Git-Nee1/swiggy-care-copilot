@@ -3,6 +3,7 @@ import os
 import re
 
 from src.rag import retrieve
+from src.text import STOP_WORDS
 
 SYSTEM_PROMPT_PATH = os.path.join("prompts", "system_prompt.md")
 NO_POLICY = "No policy found for this question."
@@ -47,8 +48,9 @@ def _section(prompt, name):
 
 
 def _words(s):
-    """Lowercased words longer than 2 letters, with a plural 's' removed (orders -> order)."""
-    return {re.sub(r"(?<=[a-z]{3})s$", "", w) for w in re.findall(r"[a-z0-9]+", s.lower()) if len(w) > 2}
+    """Lowercased non-stop words longer than 2 letters, with a plural 's' removed (orders -> order)."""
+    return {re.sub(r"(?<=[a-z]{3})s$", "", w) for w in re.findall(r"[a-z0-9]+", s.lower())
+            if len(w) > 2 and w not in STOP_WORDS}
 
 
 def mock_llm(prompt):
