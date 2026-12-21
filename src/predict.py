@@ -21,7 +21,10 @@ def load_model(version=DEFAULT_VERSION):
     if version not in MODEL_FILES:
         raise ValueError(f"unknown model version {version!r}; use one of {list(MODEL_FILES)}")
     if version not in _cache:
-        _cache[version] = joblib.load(MODEL_FILES[version])
+        model = joblib.load(MODEL_FILES[version])
+        if hasattr(model, "n_jobs"):
+            model.n_jobs = 1  # one thread: avoids per-call thread start-up for single orders; same predictions
+        _cache[version] = model
     return _cache[version]
 
 
