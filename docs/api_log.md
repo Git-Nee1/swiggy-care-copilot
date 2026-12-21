@@ -20,7 +20,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 
 ## POST /predict-risk
 
-**Request** (valid) - HTTP 200, **33.5 ms**
+**Request** (valid) - HTTP 200, **45.2 ms**
 ```json
 {
  "order_id": "ORD000266",
@@ -57,7 +57,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 }
 ```
 
-**Request** (valid) - HTTP 200, **22.3 ms**
+**Request** (valid) - HTTP 200, **22.6 ms**
 ```json
 {
  "order_id": "ORD000002",
@@ -94,7 +94,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 }
 ```
 
-**Request** (invalid) - HTTP 422, **2.4 ms**
+**Request** (invalid) - HTTP 422, **2.5 ms**
 ```json
 {
  "order_id": "ORD26",
@@ -183,7 +183,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 
 ## POST /triage
 
-**Request** (valid) - HTTP 200, **19.8 ms**
+**Request** (valid) - HTTP 200, **21.2 ms**
 ```json
 {
  "text": "the rider keeps circling and my order has not arrived yet"
@@ -197,7 +197,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 }
 ```
 
-**Request** (valid) - HTTP 200, **15.1 ms**
+**Request** (valid) - HTTP 200, **18.3 ms**
 ```json
 {
  "text": "money got debited twice but the app says payment pending"
@@ -211,7 +211,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 }
 ```
 
-**Request** (invalid) - HTTP 422, **1.4 ms**
+**Request** (invalid) - HTTP 422, **1.9 ms**
 ```json
 {
  "text": ""
@@ -239,7 +239,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 
 ## POST /ask
 
-**Request** (valid) - HTTP 200, **60.4 ms**
+**Request** (valid) - HTTP 200, **76.1 ms**
 ```json
 {
  "message": "Hi, I am Aarav from Pune. My order ORD000266 was very late.",
@@ -305,7 +305,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 }
 ```
 
-**Request** (valid) - HTTP 200, **66.3 ms**
+**Request** (valid) - HTTP 200, **84.2 ms**
 ```json
 {
  "message": "Will I get any compensation for it?",
@@ -371,7 +371,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 }
 ```
 
-**Request** (valid) - HTTP 200, **44.0 ms**
+**Request** (valid) - HTTP 200, **48.9 ms**
 ```json
 {
  "message": "How long does a card refund take?",
@@ -420,7 +420,7 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 }
 ```
 
-**Request** (invalid) - HTTP 422, **1.9 ms**
+**Request** (invalid) - HTTP 422, **2.0 ms**
 ```json
 {
  "message": "Where is ORD00026?"
@@ -449,10 +449,10 @@ Requests sent by `python -m src.api_demo` with httpx; times are wall-clock milli
 
 | mode | call | orders | total time | time per order |
 |---|---|---|---|---|
-| real-time | 100 x `predict_one(order_dict)` | 100 | 1842.6 ms (average 18.43 ms per call) | 18.426 ms |
-| batch | 1 x `predict_batch('data/processed/orders_clean.csv', ...)` | 4000 | 76.0 ms | 0.019 ms |
+| real-time | 100 x `predict_one(order_dict)` | 100 | 2190.5 ms (average 21.91 ms per call) | 21.905 ms |
+| batch | 1 x `predict_batch('data/processed/orders_clean.csv', ...)` | 4000 | 105.6 ms | 0.026 ms |
 
-Batch is about 970 times cheaper per order because the features, the segment lookup and the forest are run once over a whole matrix instead of once per order.
+Batch is about 830 times cheaper per order because the features, the segment lookup and the forest are run once over a whole matrix instead of once per order.
 
 Agreement check on 20 orders (every 200th): largest |predict_one - predict_batch| = **0.00e+00** (asserted below 1e-9, compared in memory). The written CSV re-read matches to 0.0e+00.
 
@@ -460,5 +460,5 @@ Agreement check on 20 orders (every 200th): largest |predict_one - predict_batch
 proactively before customers complain (score all of the day's delivered orders, flag those at or above
 RISK_THRESHOLD and send the list to a human team), and refreshing dashboards. Real-time suits anything with a
 customer waiting: the `/ask` chat agent scoring the order a customer is writing about, or `/predict-risk`
-called when a ticket is opened, where one answer in a few milliseconds matters more than throughput.
+called when a ticket is opened, where one answer in tens of milliseconds matters more than throughput.
 
