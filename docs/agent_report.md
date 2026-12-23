@@ -22,7 +22,7 @@ All transcripts and tables are printed by `python -m src.run_agent_report`.
 | R3 | a well-formed order ID in the message, whatever the class | get_order_details; if error -> polite refusal and nothing else; else check_delay_compensation, predict_refund_risk | [P01] delay and INR amount |
 | R5 | memory question about name / which order (`remind me which order`, `what is my name`, ...) | none (key facts) | [MEMORY] key facts |
 | R6 | memory question about an earlier question (`what did I ask`, `earlier about`) | none (vector recall) | [MEMORY] recalled turn |
-| R4 | no ID, message about lateness or compensation (not refunds, cancelling, food quality or another topic with its own policy), and memory has a last order ID | as R3, on the remembered order | [P01] delay and INR amount |
+| R4 | no ID, message about lateness or compensation (waiting or credit alone counts only if no other topic, such as a refund, is named), and memory has a last order ID | as R3, on the remembered order | [P01] delay and INR amount |
 | R7 | introduction only (the whole message is `I am <Name>`, optionally `from <City>`) | none | [MEMORY] greeting from key facts |
 | R8 | anything else: a policy question (the class label only decides this path) | search_policy | top policy if score >= MIN_SCORE (0.20), else `No policy found for this question.` |
 

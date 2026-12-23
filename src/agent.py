@@ -7,8 +7,7 @@ Rule table (documented in docs/agent_report.md and implemented in reason()):
                                                                polite refusal, no other tool; else
                                                                check_delay_compensation + predict_refund_risk
   R4  no ID, but the message is about lateness/compensation
-      (not refunds, cancelling, food quality, ... which
-      have their own policy) and memory holds an order ID   -> same tools as R3 on the remembered order
+      and memory holds a last order ID                      -> same tools as R3 on the remembered order
   R5  memory question about who I am / which order          -> no tool; key facts become the first [MEMORY] chunk
   R6  memory question about what I asked earlier           -> no tool; vector-memory recall becomes the first
                                                                [MEMORY] chunk
@@ -26,11 +25,14 @@ from src.tools import (ORDER_ID_RE, check_delay_compensation, get_order_details,
 
 ORDER_TOKEN_RE = re.compile(r"\bORD\d*\b", flags=re.I)
 COMP_RE = re.compile(r"\bcompensat\w*\b", flags=re.I)
-LATE_RE = re.compile(r"\b(late|delay\w*|wait\w*|credit(?! card))\b", flags=re.I)
-# Topics with their own policy: they win over the remembered late order (R8 instead of R4).
-OTHER_TOPIC_RE = re.compile(r"\b(cancel\w*|promo\w*|coupon\w*|discount\w*|wrong|missing|cold|stale|spill\w*|"
-                            r"debited|deducted|cash|account|app)\b", flags=re.I)
-REFUND_RE = re.compile(r"\b(refund\w*|money back)\b", flags=re.I)
+LATE_RE = re.compile(r"\b(late|delay\w*)\b", flags=re.I)
+# "late" that is not about a delivery: "how late can I cancel", "my refund is delayed", "why is my refund late".
+NOT_DELIVERY_RE = re.compile(r"\bhow late can\b|\brefund\w*\s+(?:(?:is|was|still|so|very|too|been|has)\s+)*(?:late|delay\w*)\b",
+                             flags=re.I)
+# Waiting or credit alone is a weaker hint: it counts only if no other topic is named.
+WAIT_RE = re.compile(r"\b(wait\w*|credit(?! card))\b", flags=re.I)
+OTHER_TOPIC_RE = re.compile(r"\b(refund\w*|money back|cancel\w*|promo\w*|coupon\w*|discount\w*|wrong|missing|cold|stale|"
+                            r"spill\w*|debited|deducted|cash|account|app)\b", flags=re.I)
 FACT_Q_RE = re.compile(r"\b(remind me (?:of |about )?(?:which|what|my)\b.*\b(?:name|order)|what is my name|who am i|"
                        r"which order)\b", flags=re.I)
 RECALL_Q_RE = re.compile(r"\b(what did i ask|asked earlier|earlier about|did i ask)\b", flags=re.I)
@@ -40,10 +42,10 @@ INTRO_RE = re.compile(r"^\W*(?:(?:[Hh]i|[Hh]ello|[Hh]ey)\b\W*)?(?:[Ii] am|[Ii]'m
 
 
 def about_late_order(text):
-    """True if the message is about lateness or compensation and not about a topic with its own policy."""
-    if OTHER_TOPIC_RE.search(text):
-        return False
-    return bool(COMP_RE.search(text) or (LATE_RE.search(text) and not REFUND_RE.search(text)))
+    """True if the message concerns a late delivery or compensation (used by rule R4)."""
+    if COMP_RE.search(text) or LATE_RE.search(NOT_DELIVERY_RE.sub(" ", text)):
+        return True
+    return bool(WAIT_RE.search(text) and not OTHER_TOPIC_RE.search(text))
 
 
 def perceive(message):
