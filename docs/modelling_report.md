@@ -145,7 +145,7 @@ Yes for the leaders: delay_ratio, delay_min and restaurant_rating say that late 
 
 ### Are the fairness gaps acceptable?
 
-- Test sizes: Metro 634.0 orders with 67.0 positives; Tier-2 166.0 orders with 18.0 positives. With only 18.0 Tier-2 positives one order moves Tier-2 recall by about 0.056, so every gap is indicative only.
+- Test sizes: Metro 634 orders with 67 positives; Tier-2 166 orders with 18 positives. With only 18 Tier-2 positives one order moves Tier-2 recall by about 0.056, so every gap is indicative only.
 - **Demographic parity gap 0.0722: acceptable.** Tier-2 orders are flagged more often, but Tier-2 orders really are refunded more (13.1% vs 10.1% in the EDA) because they are delivered later; flagging follows the true risk, not the city label.
 - **Recall gap 0.0672: acceptable.** Refunds in both groups are caught at a similar rate (the difference is about one Tier-2 order).
 - **Precision gap 0.1358: borderline.** More Tier-2 flags are false alarms, which costs Tier-2 customers extra proactive checks. A flag only triggers a check, never a refusal, so we accept it for now.

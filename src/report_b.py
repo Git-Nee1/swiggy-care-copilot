@@ -13,7 +13,7 @@ if __name__ == "__main__":
     scan, prof, cust = run()
     s = json.load(open("models/train_summary.json"))
     g = s["fairness"]["gaps"]
-    fair = s["fairness"]["groups"]
+    fair = {g_: [int(v[0]), int(v[1])] + v[2:] for g_, v in s["fairness"]["groups"].items()}
     best = scan.loc[scan.silhouette.idxmax()]
     L = ["# Modelling report (Part B)\n",
          "Every table in this file is printed by the code: section 1 by `python -m src.segments` (re-run inside "
