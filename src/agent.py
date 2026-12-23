@@ -7,11 +7,12 @@ Rule table (documented in docs/agent_report.md and implemented in reason()):
                                                                polite refusal, no other tool; else
                                                                check_delay_compensation + predict_refund_risk
   R4  no ID, but the message is about lateness/compensation
-      and memory holds a last order ID                      -> same tools as R3 on the remembered order
+      (not refunds, cancelling, food quality, ... which
+      have their own policy) and memory holds an order ID   -> same tools as R3 on the remembered order
   R5  memory question about who I am / which order          -> no tool; key facts become the first [MEMORY] chunk
   R6  memory question about what I asked earlier           -> no tool; vector-memory recall becomes the first
                                                                [MEMORY] chunk
-  R7  introduction only (name/city given, nothing asked)    -> no tool; greeting from key facts [MEMORY]
+  R7  introduction only (the whole message is a name/city)  -> no tool; greeting from key facts [MEMORY]
   R8  anything else (a policy question)                     -> search_policy; answer from the top policy if its
                                                                score >= MIN_SCORE, else "No policy found ..."
 """
@@ -24,10 +25,25 @@ from src.tools import (ORDER_ID_RE, check_delay_compensation, get_order_details,
                        search_policy)
 
 ORDER_TOKEN_RE = re.compile(r"\bORD\d*\b", flags=re.I)
-LATE_RE = re.compile(r"\b(late|delay\w*|compensat\w*|wait\w*|credit|long wait|for it)\b", flags=re.I)
-FACT_Q_RE = re.compile(r"\b(remind me|what is my name|who am i|which order)\b", flags=re.I)
+COMP_RE = re.compile(r"\bcompensat\w*\b", flags=re.I)
+LATE_RE = re.compile(r"\b(late|delay\w*|wait\w*|credit(?! card))\b", flags=re.I)
+# Topics with their own policy: they win over the remembered late order (R8 instead of R4).
+OTHER_TOPIC_RE = re.compile(r"\b(cancel\w*|promo\w*|coupon\w*|discount\w*|wrong|missing|cold|stale|spill\w*|"
+                            r"debited|deducted|cash|account|app)\b", flags=re.I)
+REFUND_RE = re.compile(r"\b(refund\w*|money back)\b", flags=re.I)
+FACT_Q_RE = re.compile(r"\b(remind me (?:of |about )?(?:which|what|my)\b.*\b(?:name|order)|what is my name|who am i|"
+                       r"which order)\b", flags=re.I)
 RECALL_Q_RE = re.compile(r"\b(what did i ask|asked earlier|earlier about|did i ask)\b", flags=re.I)
-INTRO_RE = re.compile(r"\b(i am|i'm|my name is)\b", flags=re.I)
+# The whole message must be an introduction: a capitalised name, optionally "from <city>", and nothing else.
+INTRO_RE = re.compile(r"^\W*(?:(?:[Hh]i|[Hh]ello|[Hh]ey)\b\W*)?(?:[Ii] am|[Ii]'m|[Mm]y name is)\s+[A-Z][a-z]+"
+                      r"(?:\s+[A-Z][a-z]+)*(?:,?\s+(?:and\s+(?:[Ii] am|[Ii]'m)\s+)?from\s+[A-Z][A-Za-z ]*)?\W*$")
+
+
+def about_late_order(text):
+    """True if the message is about lateness or compensation and not about a topic with its own policy."""
+    if OTHER_TOPIC_RE.search(text):
+        return False
+    return bool(COMP_RE.search(text) or (LATE_RE.search(text) and not REFUND_RE.search(text)))
 
 
 def perceive(message):
@@ -53,11 +69,11 @@ def reason(inp, memory):
         return "R5", "This asks what I remember about the customer; answer from the key facts.", []
     if RECALL_Q_RE.search(text):
         return "R6", "This asks about an earlier question; recall the most similar past turn from vector memory.", []
-    if LATE_RE.search(text) and memory.fact("last_order_id"):
+    if about_late_order(text) and memory.fact("last_order_id"):
         oid = memory.fact("last_order_id")
         return "R4", (f"No order ID here, but the customer asks about lateness/compensation and memory holds order "
                       f"{oid}; use it."), ["get_order_details", "check_delay_compensation", "predict_refund_risk"]
-    if INTRO_RE.search(text) and "?" not in text:
+    if INTRO_RE.match(text):
         return "R7", "The customer is introducing themselves and asks nothing yet; greet them using the key facts.", []
     return "R8", f"A policy question (category {inp['category']}); search the policy handbook.", ["search_policy"]
 

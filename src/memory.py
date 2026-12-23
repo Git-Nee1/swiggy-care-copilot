@@ -8,7 +8,7 @@ MAX_CONTEXT_TOKENS = 150  # tokens approximated as whitespace-separated words
 
 NAME_RE = re.compile(r"\b(?:[Ii] am|[Ii]'m|[Mm]y name is)\s+([A-Z][a-z]+)")
 CITY_RE = re.compile(r"\bfrom\s+([A-Z][a-zA-Z]+)")
-ORDER_RE = re.compile(r"\bORD\d{6}\b")
+ORDER_RE = re.compile(r"\bORD\d{6}\b", flags=re.I)
 
 
 def n_tokens(text):
@@ -36,7 +36,7 @@ class Memory:
             self.key_facts["city"] = m.group(1)
         m = ORDER_RE.search(text)
         if m:
-            self.key_facts["last_order_id"] = m.group(0)
+            self.key_facts["last_order_id"] = m.group(0).upper()
         if text.strip():
             self.vectors.append({"turn": self.turn, "text": text, "vector": embed([text])[0]})
         return self.turn
